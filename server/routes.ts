@@ -2,37 +2,11 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer } from "ws";
 import si from "systeminformation";
-
-interface SystemStats {
-  cpu: {
-    usage: number;
-    history: number[];
-  };
-  memory: {
-    used: number;
-    total: number;
-  };
-  disk: {
-    used: number;
-    total: number;
-  };
-  network: {
-    upload: number;
-    download: number;
-    uploadHistory: number[];
-    downloadHistory: number[];
-  };
-  battery: {
-    percentage: number;
-    isCharging: boolean;
-    timeRemaining: string;
-  };
-}
+import type { SystemStats } from "@shared/types";
 
 const cpuHistory: number[] = [];
 const uploadHistory: number[] = [];
 const downloadHistory: number[] = [];
-let previousNetworkStats: { rx: number; tx: number } | null = null;
 
 async function collectSystemStats(): Promise<SystemStats> {
   try {
@@ -60,15 +34,8 @@ async function collectSystemStats(): Promise<SystemStats> {
     
     if (networkStats && networkStats.length > 0) {
       const primaryNet = networkStats[0];
-      const currentRx = primaryNet.rx_sec || 0;
-      const currentTx = primaryNet.tx_sec || 0;
-      
-      if (previousNetworkStats) {
-        downloadMBps = (currentRx - previousNetworkStats.rx) / (1024 * 1024);
-        uploadMBps = (currentTx - previousNetworkStats.tx) / (1024 * 1024);
-      }
-      
-      previousNetworkStats = { rx: currentRx, tx: currentTx };
+      downloadMBps = (primaryNet.rx_sec || 0) / (1024 * 1024);
+      uploadMBps = (primaryNet.tx_sec || 0) / (1024 * 1024);
       
       downloadMBps = Math.max(0, downloadMBps);
       uploadMBps = Math.max(0, uploadMBps);
